@@ -1,5 +1,6 @@
 import api from "@/lib/api";
 import type { Employee } from "@/types/employee";
+import type { PaginationMeta } from "@/types/PaginationMeta";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface EmployeeFilter {
@@ -8,7 +9,7 @@ export interface EmployeeFilter {
   status: string;
 }
 
-const DEFAULT_FILTERS: EmployeeFilter = { department: "all", search: "", status : 'active' };
+const DEFAULT_FILTERS: EmployeeFilter = { department: "all", search: "", status : 'active' , };
 
 export default function useEmployees(filters: EmployeeFilter = DEFAULT_FILTERS) {
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -20,6 +21,7 @@ export default function useEmployees(filters: EmployeeFilter = DEFAULT_FILTERS) 
   const search = filters.search?.trim() || undefined;
   const status = filters.status || undefined;
 
+
   // only the latest request may update state
   const requestId = useRef(0);
 
@@ -29,9 +31,10 @@ export default function useEmployees(filters: EmployeeFilter = DEFAULT_FILTERS) 
     setError(null);
 
     try {
-      const res = await api.get("/employees", { params: { department, search,status } });
+      const res = await api.get("/employees/options", { params: { department, search,status } });
       if (id === requestId.current) {
-        setEmployees(res.data.employees ?? res.data);
+        setEmployees(res.data.data ?? res.data);
+      
       }
     } catch (e: any) {
       if (id === requestId.current) {

@@ -5,24 +5,30 @@ import DepartmentFormDialog from "@/components/DialogForm/DepartmentFormDialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
+import useDepartmentsList from "@/hooks/lists/useDepartmentsList";
 import useDepartments from "@/hooks/useDepartments";
 import useManagers from "@/hooks/useManagers";
 import api from "@/lib/api";
 import type { Department } from "@/types/leave";
 import { Building, Building2, Pencil, Plus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 interface DepartmentFilter {
   archived: boolean;
+ 
 }
 
 export default function Department() {
   // for filters
+  const PER_PAGE = 10;
+  const [page,setPage] = useState(1);
   const [filters, setFilters] = useState<DepartmentFilter>({
     archived: false,
   });
-  const { departments, loading, refetch, error } = useDepartments({
+  const { departments,meta, loading, refetch, error } = useDepartmentsList({
     archived: filters.archived,
+    page: page,
+    perPage:PER_PAGE
   });
   const { managers } = useManagers();
 
@@ -58,6 +64,16 @@ export default function Department() {
       setRestoring(false);
     }
   };
+
+  useEffect(() => {
+    setPage(1);
+  }, [filters.archived]);
+    
+    useEffect(() => {
+      if (meta && meta.last_page > 0 && page > meta.last_page) {
+        setPage(meta.last_page);
+      }
+    }, [meta, page]);
   return (
     <div className="page ">
       <div className="mb-2">
@@ -202,6 +218,39 @@ export default function Department() {
             )}
           </tbody>
         </table>
+        {meta && meta.total > 0 && (
+          <div className="flex items-center justify-between border-t border-slate-100 px-6 py-3 text-sm text-slate-500">
+            <span>
+              Showing {(meta.current_page - 1) * meta.per_page + 1}–
+              {Math.min(meta.current_page * meta.per_page, meta.total)} of{" "}
+              {meta.total}
+            </span>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page <= 1 || loading}
+                onClick={() => setPage((p) => p - 1)}
+                className="rounded border border-slate-200 px-3 py-1 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Previous
+              </button>
+
+              <span>
+                Page {meta.current_page} of {meta.last_page}
+              </span>
+
+              <button
+                type="button"
+                disabled={page >= meta.last_page || loading}
+                onClick={() => setPage((p) => p + 1)}
+                className="rounded border border-slate-200 px-3 py-1 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
       <ConfirmRestoreDialog
         open={!!restoreTarget}

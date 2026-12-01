@@ -1,9 +1,16 @@
-import React, { type ReactElement, useEffect, useState } from "react";
+import React, { type ReactElement, useEffect, useMemo, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import axios from "axios";
-import { format, parseISO } from "date-fns";
+import {
+  addDays,
+  differenceInCalendarDays,
+  endOfYear,
+  format,
+  parseISO,
+  subDays,
+} from "date-fns";
 import { CalendarIcon } from "lucide-react";
 import {
   Dialog,
@@ -29,9 +36,20 @@ import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import api from "@/lib/api";
 
-interface LeaveType {
-  id: number;
+// one row of GET /leave-balances
+interface LeaveBalance {
+  leave_type_id: number;
   name: string;
+  allowed: number | null; // null = unlimited
+  used: number;
+  remaining: number | null; // null = unlimited
+  min_gap_days: number;
+}
+
+// one row of GET /leave-requests/booked
+interface BookedRange {
+  start_date: string;
+  end_date: string;
 }
 
 interface EditableLeaveRequest {
@@ -64,6 +82,8 @@ const leaveSchema = z
   });
 
 type LeaveFormValues = z.infer<typeof leaveSchema>;
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function ErrorText({ message }: { message?: string }) {
   if (!message) return null;
@@ -126,8 +146,9 @@ export default function RequestLeaveFormDialog({
 }: RequestLeaveFormDialogProps) {
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [leaveTypes, setLeaveTypes] = useState<LeaveType[]>([]);
-  const [loadingTypes, setLoadingTypes] = useState(false);
+  const [balances, setBalances] = useState<LeaveBalance[]>([]);
+  const [booked, setBooked] = useState<BookedRange[]>([]);
+  const [loadingBalances, setLoadingBalances] = useState(false);
   const isEdit = !!leaveRequest;
 
   const {
@@ -147,21 +168,36 @@ export default function RequestLeaveFormDialog({
     },
   });
 
+  const leaveTypeId = watch("leave_type_id");
   const startDate = watch("start_date");
+  const endDate = watch("end_date");
 
-  // fetch leave types each time the dialog opens, reset the form when it closes
+  // The allowance resets every year, so balances are for the year the leave starts in.
+  const balanceYear = startDate
+    ? startDate.getFullYear()
+    : new Date().getFullYear();
+
+  // reset the form when the dialog closes
+  useEffect(() => {
+    if (!open) reset();
+  }, [open, reset]);
+
+  // balances (and the leave types, which come with them). Reloads when the
+  // start date moves into another year.
   useEffect(() => {
     if (!open) {
-      reset();
+      setBalances([]); // show the skeleton again next time the dialog opens
       return;
     }
 
     let cancelled = false;
-    setLoadingTypes(true);
+    setLoadingBalances(true);
     api
-      .get<LeaveType[]>("/leave-types")
+      .get<LeaveBalance[]>("/leave-balances", {
+        params: { year: balanceYear, exclude: leaveRequest?.id },
+      })
       .then((res) => {
-        if (!cancelled) setLeaveTypes(res.data);
+        if (!cancelled) setBalances(res.data);
       })
       .catch(() => {
         toast.add({
@@ -170,13 +206,32 @@ export default function RequestLeaveFormDialog({
         });
       })
       .finally(() => {
-        if (!cancelled) setLoadingTypes(false);
+        if (!cancelled) setLoadingBalances(false);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [open, reset]);
+  }, [open, balanceYear, leaveRequest?.id]);
+
+  // dates the user already has leave on. Not critical: the server checks too.
+  useEffect(() => {
+    if (!open) return;
+
+    let cancelled = false;
+    api
+      .get<BookedRange[]>("/leave-requests/booked", {
+        params: { exclude: leaveRequest?.id },
+      })
+      .then((res) => {
+        if (!cancelled) setBooked(res.data);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, leaveRequest?.id]);
 
   useEffect(() => {
     if (!open || !leaveRequest) return;
@@ -189,50 +244,83 @@ export default function RequestLeaveFormDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, leaveRequest?.id, reset]);
 
- async function onSubmit(values: LeaveFormValues) {
-   setSubmitting(true);
-   try {
-     const payload = {
-       leave_type_id: values.leave_type_id,
-       start_date: format(values.start_date, "yyyy-MM-dd"),
-       end_date: format(values.end_date, "yyyy-MM-dd"),
-       reason: values.reason,
-     };
+  const bookedRanges = useMemo(
+    () =>
+      booked.map((b) => ({
+        start: parseISO(b.start_date.slice(0, 10)),
+        end: parseISO(b.end_date.slice(0, 10)),
+      })),
+    [booked],
+  );
 
-     const res = isEdit
-       ? await api.put(`/leave-requests/${leaveRequest!.id}`, payload)
-       : await api.post("/leaveRequests", payload);
+  const selectedType = balances.find((b) => b.leave_type_id === leaveTypeId);
+  const gap = selectedType?.min_gap_days ?? 0;
 
-     toast.add({
-       type: "success",
-       description:
-         res.data.message ??
-         (isEdit ? "Leave request updated." : "Leave request submitted."),
-     });
-     setOpen(false);
-     onSuccess?.();
-   } catch (error) {
-     let description = "Something went wrong.";
-     if (axios.isAxiosError(error)) {
-       const data = error.response?.data;
-       description =
-         (data?.errors && Object.values<string[]>(data.errors)[0]?.[0]) ||
-         data?.message ||
-         description;
+  // true if [from, to] overlaps, or sits closer than `gap` days to, existing leave
+  const conflictsWithBooked = (from: Date, to: Date) =>
+    bookedRanges.some(
+      (r) => from <= addDays(r.end, gap) && to >= subDays(r.start, gap),
+    );
 
-       // 409 = already reviewed while the form was open: close and refresh the list
-       if (error.response?.status === 409) {
-         toast.add({ type: "error", description });
-         setOpen(false);
-         onSuccess?.();
-         return;
-       }
-     }
-     toast.add({ type: "error", description });
-   } finally {
-     setSubmitting(false);
-   }
- }
+  // how many of the requested days fall in the year the balance was loaded for
+  const requestedDays =
+    startDate && endDate ? differenceInCalendarDays(endDate, startDate) + 1 : 0;
+  const daysInBalanceYear =
+    startDate && endDate
+      ? differenceInCalendarDays(
+          endDate < endOfYear(startDate) ? endDate : endOfYear(startDate),
+          startDate,
+        ) + 1
+      : 0;
+  const remaining = selectedType?.remaining ?? null;
+  const exceedsBalance = remaining !== null && daysInBalanceYear > remaining;
+
+  async function onSubmit(values: LeaveFormValues) {
+    setSubmitting(true);
+    try {
+      const payload = {
+        leave_type_id: values.leave_type_id,
+        start_date: format(values.start_date, "yyyy-MM-dd"),
+        end_date: format(values.end_date, "yyyy-MM-dd"),
+        reason: values.reason,
+      };
+
+      const res = isEdit
+        ? await api.put(`/leave-requests/${leaveRequest!.id}`, payload)
+        : await api.post("/leaveRequests", payload);
+
+      toast.add({
+        type: "success",
+        description:
+          res.data.message ??
+          (isEdit ? "Leave request updated." : "Leave request submitted."),
+      });
+      setOpen(false);
+      onSuccess?.();
+    } catch (error) {
+      let description = "Something went wrong.";
+      if (axios.isAxiosError(error)) {
+        const data = error.response?.data;
+        description =
+          (data?.errors && Object.values<string[]>(data.errors)[0]?.[0]) ||
+          data?.message ||
+          description;
+
+        // 409 = already reviewed while the form was open: close and refresh the list
+        if (error.response?.status === 409) {
+          toast.add({ type: "error", description });
+          setOpen(false);
+          onSuccess?.();
+          return;
+        }
+      }
+      toast.add({ type: "error", description });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const showSkeleton = loadingBalances && balances.length === 0;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -257,25 +345,42 @@ export default function RequestLeaveFormDialog({
               control={control}
               render={({ field }) => (
                 <div className="buttons flex flex-wrap gap-1">
-                  {loadingTypes
-                    ? Array.from({ length: 3 }).map((_, i) => (
-                        <Skeleton key={i} className="h-9 w-28 rounded-md" />
-                      ))
-                    : leaveTypes.map((type) => (
+                  {showSkeleton ? (
+                    Array.from({ length: 3 }).map((_, i) => (
+                      <Skeleton key={i} className="h-9 w-28 rounded-md" />
+                    ))
+                  ) : balances.length === 0 ? (
+                    <p className="text-sm text-slate-500">
+                      No leave types available yet.
+                    </p>
+                  ) : (
+                    balances.map((type) => {
+                      const selected = field.value === type.leave_type_id;
+                      // out of days: can't be picked (unless it's already the chosen one)
+                      const exhausted = type.remaining === 0 && !selected;
+
+                      return (
                         <Button
-                          key={type.id}
+                          key={type.leave_type_id}
                           type="button"
-                          onClick={() => field.onChange(type.id)}
+                          disabled={exhausted}
+                          onClick={() => field.onChange(type.leave_type_id)}
                           className={cn(
                             "py-2 px-3 border hover:bg-orange-200 hover:text-orange-600",
-                            field.value === type.id
+                            "disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-slate-100 disabled:hover:text-black",
+                            selected
                               ? "bg-orange-200 text-orange-600 border-orange-300"
                               : "bg-slate-100 border-slate-200 text-black",
                           )}
                         >
                           {type.name}
+                          {type.remaining !== null
+                            ? ` · ${type.remaining} left`
+                            : ""}
                         </Button>
-                      ))}
+                      );
+                    })
+                  )}
                 </div>
               )}
             />
@@ -294,13 +399,19 @@ export default function RequestLeaveFormDialog({
                     onChange={(date) => {
                       field.onChange(date);
                       // clear end date if it's now before the start date
+                      // or would run into leave the user already has
                       const end = watch("end_date");
-                      if (date && end && end < date)
+                      if (
+                        date &&
+                        end &&
+                        (end < date || conflictsWithBooked(date, end))
+                      )
                         setValue("end_date", undefined as never);
                     }}
                     placeholder="Mar 25, 2026"
                     disabled={(date) =>
-                      date < new Date(new Date().setHours(0, 0, 0, 0))
+                      date < new Date(new Date().setHours(0, 0, 0, 0)) ||
+                      conflictsWithBooked(date, date)
                     }
                   />
                 )}
@@ -318,13 +429,45 @@ export default function RequestLeaveFormDialog({
                     value={field.value}
                     onChange={field.onChange}
                     placeholder="Mar 28, 2026"
-                    disabled={(date) => (startDate ? date < startDate : false)}
+                    // the whole span can't swallow or touch existing leave
+                    disabled={(date) =>
+                      startDate
+                        ? date < startDate ||
+                          conflictsWithBooked(startDate, date)
+                        : conflictsWithBooked(date, date)
+                    }
                   />
                 )}
               />
               <ErrorText message={errors.end_date?.message} />
             </Field>
           </div>
+
+          {selectedType && (
+            <div className="-mt-2 mb-5 space-y-0.5 text-sm text-slate-500">
+              <p>
+                {selectedType.allowed === null
+                  ? "No yearly limit."
+                  : `${selectedType.remaining} of ${selectedType.allowed} days left in ${balanceYear}.`}
+              </p>
+              {gap > 0 && (
+                <p>
+                  Keep {plural(gap, "day")} between this and your other leave.
+                </p>
+              )}
+              {requestedDays > 0 && (
+                <p
+                  className={cn(
+                    exceedsBalance && "font-medium text-destructive",
+                  )}
+                >
+                  {exceedsBalance
+                    ? `${plural(requestedDays, "day")} requested, but only ${remaining} left in ${balanceYear}.`
+                    : `${plural(requestedDays, "day")} requested.`}
+                </p>
+              )}
+            </div>
+          )}
 
           <Field>
             <FieldLabel>Reason</FieldLabel>
@@ -356,7 +499,7 @@ export default function RequestLeaveFormDialog({
             />
             <Button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || exceedsBalance}
               className="bg-linear-to-r from-orange-600 border-0 outline-0 to-orange-400 p-2"
             >
               {submitting ? "Submitting..." : "Submit Request"}

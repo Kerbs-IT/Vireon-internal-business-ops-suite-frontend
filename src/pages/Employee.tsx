@@ -14,12 +14,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { useDebounce } from "@/hooks/useDebounce";
 import useDepartments from "@/hooks/useDepartments";
-import useEmployees from "@/hooks/useEmployees";
+import useEmployeeList from "@/hooks/useEmployeeList";
 import useRoles from "@/hooks/useRoles";
 import api from "@/lib/api";
 import type { Employee } from "@/types/employee";
 import { Pencil, Plus, Search } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 interface DepartmentType {
   value: number;
@@ -39,6 +39,9 @@ const statusItems = [
 
 export default function Employee() {
   const { departments, loading, error } = useDepartments();
+
+  const PER_PAGE = 10;
+  const [page, setPage] = useState(1);
   
 
 
@@ -58,11 +61,13 @@ export default function Employee() {
     refetch,
     loading: employeesLoading,
     error: employeesError,
-  } = useEmployees({
+    meta
+  } = useEmployeeList({
     department: filters.department,
     search: debouncedSearch,
-    status: filters.status
-
+    status: filters.status,
+    page,
+    perPage: PER_PAGE,
   });
 
   // fetch the roles here and remove the other fetch in the form to lessen the time consumed which affect the speed of the app
@@ -73,9 +78,12 @@ export default function Employee() {
     label: item.name,
   }));
 
+   const capitalize = (str: string) =>
+     str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+
    const roleItems = roles.map((item) => ({
-     value: item.id,
-     label: item.name,
+     value: String(item.id),
+     label: capitalize(item.name),
    }));
   
   const [restoreTarget, setRestoreTarget] = useState<Employee | null>(null);
@@ -113,11 +121,19 @@ export default function Employee() {
   };
 
   
-
+useEffect(() => {
+  setPage(1);
+}, [filters.department, filters.status, debouncedSearch]);
+  
+  useEffect(() => {
+    if (meta && meta.last_page > 0 && page > meta.last_page) {
+      setPage(meta.last_page);
+    }
+  }, [meta, page]);
 
   return (
     <div className="employee-page p-4">
-      <div className="mb-2 filter-con flex justify-between">
+      <div className="mb-2 filter-con flex justify-between flex-col xl:flex-row lg:flex-row">
         <div className="left-side grid grid-cols-1 xl:grid-cols-3 gap-2 w-2/4">
           <div className="search relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -199,7 +215,7 @@ export default function Employee() {
         </div>
       </div>
       {/* main content the employees table */}
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-white rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full border-collapse ">
           <thead>
             <tr className="border-b border-slate-100">
@@ -339,6 +355,39 @@ export default function Employee() {
             )}
           </tbody>
         </table>
+        {meta && meta.total > 0 && (
+          <div className="flex items-center justify-between border-t border-slate-100 px-6 py-3 text-sm text-slate-500">
+            <span>
+              Showing {(meta.current_page - 1) * meta.per_page + 1}–
+              {Math.min(meta.current_page * meta.per_page, meta.total)} of{" "}
+              {meta.total}
+            </span>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page <= 1 || employeesLoading}
+                onClick={() => setPage((p) => p - 1)}
+                className="rounded border border-slate-200 px-3 py-1 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Previous
+              </button>
+
+              <span>
+                Page {meta.current_page} of {meta.last_page}
+              </span>
+
+              <button
+                type="button"
+                disabled={page >= meta.last_page || employeesLoading}
+                onClick={() => setPage((p) => p + 1)}
+                className="rounded border border-slate-200 px-3 py-1 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
       <ConfirmRestoreDialog
         open={!!restoreTarget}

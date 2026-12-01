@@ -3,10 +3,11 @@ import MyRequests from "./LeaveRequestComponent/MyRequests";
 import TeamRequests from "./LeaveRequestComponent/TeamRequests";
 import Calendar from "./LeaveRequestComponent/Calendar";
 import { AuthContext } from "@/context/AuthContext";
+import LeaveTypes from "./LeaveTypes";
 
 const ROLE = { ADMIN: 1, MANAGER: 2 }; // adjust to your real role ids
 
-type TabKey = "my-request" | "team-request" | "calendar";
+type TabKey = "my-request" | "team-request" | "calendar" | "leave-types";
 
 type Tab = {
   label: string;
@@ -26,6 +27,11 @@ const tabs: Record<TabKey, Tab> = {
     Component: Calendar,
     roles: [ROLE.ADMIN, ROLE.MANAGER],
   },
+  "leave-types": {
+    label: "Leave Types",
+    Component: LeaveTypes,
+    roles: [ROLE.ADMIN], // admin only
+  },
 };
 
 export default function LeaveRequest() {
@@ -39,8 +45,6 @@ export default function LeaveRequest() {
   // safety net: if `mode` points at a tab this user can't see, fall back
   const activeKey: TabKey = visibleTabs.includes(mode) ? mode : "my-request";
   const ActiveComponent = tabs[activeKey].Component;
-
-  
 
   return (
     <div className="page">
