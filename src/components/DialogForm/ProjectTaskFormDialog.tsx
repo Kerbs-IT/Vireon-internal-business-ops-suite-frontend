@@ -102,6 +102,7 @@ function ProjectTaskFormDialog({
   const {
     control,
     handleSubmit,
+    reset,
     setValue,
     setError,
     formState: { errors },
@@ -153,6 +154,7 @@ function ProjectTaskFormDialog({
 
       setOpen(false);
       onSuccess?.();
+      reset();
     } catch (error) {
       let description = "Something went wrong.";
       if (axios.isAxiosError(error)) {

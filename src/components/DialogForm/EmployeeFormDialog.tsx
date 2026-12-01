@@ -55,7 +55,7 @@ interface DepartmentType {
   label: string;
 }
 interface RoleType {
-  value: number;
+  value: string;
   label: string;
 }
 
@@ -288,7 +288,7 @@ const [deactivateOpen, setDeactivateOpen] = useState(false);
                     control={control}
                     render={({ field }) => (
                       <Select
-                        value={field.value}
+                        value={field.value != null ? String(field.value) : ""}
                         onValueChange={field.onChange}
                         items={roleItems}
                       >

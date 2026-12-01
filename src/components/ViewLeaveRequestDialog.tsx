@@ -25,7 +25,7 @@ export interface ViewableLeaveRequest {
   end_date: string;
   reason: string;
   status: LeaveStatus;
-  review_comment?: string | null; // rename to your column
+  comments?: string | null; // rename to your column
 }
 
 export default function ViewLeaveRequestDialog({
@@ -88,7 +88,7 @@ export default function ViewLeaveRequestDialog({
           <Field>
             <FieldLabel>Manager's comment</FieldLabel>
             <p className="text-wrap min-h-15 rounded p-2 bg-slate-100 break-words">
-              {leaveRequest.review_comment || "No comment provided."}
+              {leaveRequest.comments || "No comment provided."}
             </p>
           </Field>
         )}

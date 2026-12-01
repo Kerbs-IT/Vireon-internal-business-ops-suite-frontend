@@ -190,12 +190,12 @@ export default function TaskDetailSheet({
                   </div>
                 </div>
 
-                {/* description *Medium/}
+                {/* /* description *Medium/ */}
                 <div className="rounded-lg bg-slate-50 p-3">
                   <p className="mb-1 text-xs font-medium text-slate-700">
                     Description
                   </p>
-                  <p className="text-sm leading-relaxed text-slate-600">
+                  <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-600">
                     {task.description || "No description provided."}
                   </p>
                 </div>

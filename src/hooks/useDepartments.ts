@@ -31,8 +31,8 @@ export default function useDepartments(filters:DepartmentFilter = DEFAULT_FILTER
   const fetchDepartments = useCallback(async () => {
     setLoading(true);
     return api
-      .get("/departments",{params:{archived}})
-      .then((res) => setDepartments(res.data.departments))
+      .get("/departments/options",{params:{archived}})
+      .then((res) => setDepartments(res.data))
       .catch((err) =>
         setError(err.response?.data?.message ?? "Failed to load departments")
       )
