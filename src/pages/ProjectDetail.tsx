@@ -291,18 +291,21 @@ async function addComment(taskId: number, text: string) {
                     +{extra}
                   </div>
                 )}
-              </div>
-              <ProjectTaskFormDialog
-                projectId={projectDetail?.id ?? null}
-                trigger={
-                  <Button className="bg-linear-to-r from-orange-600 to-orange-400 hover:cursor-pointer">
-                    <Plus />
-                    Add Task
-                  </Button>
-                }
-                members={projectDetail?.members}
-                onSuccess={refetch}
-              />
+                </div>
+                {/* restrict the user from seen the btn */}
+              {user.role.id !== 3 && (
+                <ProjectTaskFormDialog
+                  projectId={projectDetail?.id ?? null}
+                  trigger={
+                    <Button className="bg-linear-to-r from-orange-600 to-orange-400 hover:cursor-pointer">
+                      <Plus />
+                      Add Task
+                    </Button>
+                  }
+                  members={projectDetail?.members}
+                  onSuccess={refetch}
+                />
+              )}
             </div>
           </div>
           {/* progress bar */}

@@ -8,6 +8,8 @@ import { CalendarDays, Eye, HeartPulse, Pencil, Plus, TreePalm } from "lucide-re
 import type { LucideIcon } from "lucide-react";
 import { countDays, formatDate, statusStyles, type LeaveStatus } from "@/lib/leave";
 import ViewLeaveRequestDialog from "@/components/ViewLeaveRequestDialog";
+import LoadMoreButton from "@/components/LoadMoreButton";
+import useLoadMore from "@/hooks/lists/useLoadMore";
 
 interface LeaveRequest {
   id: number;
@@ -24,6 +26,8 @@ const typeIcons: Record<string, LucideIcon> = {
   "Sick Leave": HeartPulse,
   "Vacation Leave": TreePalm,
 };
+
+const STATUS_FILTERS = ["all", "pending", "approved", "rejected"] as const;
 
 
 
@@ -43,34 +47,41 @@ function RequestSkeleton() {
 }
 
 export default function MyRequests() {
-  const [requests, setRequests] = useState<LeaveRequest[]>([]);
-  const [loading, setLoading] = useState(true);
+const [status, setStatus] = useState<(typeof STATUS_FILTERS)[number]>("all");
 
-  const fetchRequests = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await api.get("/my-leave-request");
-      setRequests(res.data.myRequests);
-    } catch {
-      toast.add({
-        type: "error",
-        description: "Failed to load your leave requests.",
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchRequests();
-  }, [fetchRequests]);
+const {
+  items: requests,
+  loading,
+  loadingMore,
+  hasMore,
+  loadMore,
+  refetch: fetchRequests, // same name your dialogs already use
+} = useLoadMore<LeaveRequest>("/my-leave-request", {
+  status: status === "all" ? undefined : status,
+});
 
   return (
     <div className="page">
       <div className="header-part w-full flex items-center justify-between my-5">
-        <h3 className="text-slate-500">
+        <div className="flex gap-2  items-center">
+          {STATUS_FILTERS.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setStatus(s)}
+              className={`text-xs px-3 py-1 rounded-full border capitalize hover:cursor-pointer ${
+                status === s
+                  ? "bg-orange-500 text-white border-orange-500"
+                  : "bg-white text-slate-500"
+              }`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+        {/* <h3 className="text-slate-500">
           Your leave history and upcoming time off
-        </h3>
+        </h3> */}
         <RequestLeaveFormDialog
           onSuccess={fetchRequests}
           trigger={
@@ -151,6 +162,11 @@ export default function MyRequests() {
           })
         )}
       </div>
+      <LoadMoreButton
+        hasMore={hasMore}
+        loading={loadingMore}
+        onClick={loadMore}
+      />
     </div>
   );
 }

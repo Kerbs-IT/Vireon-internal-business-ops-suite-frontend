@@ -1,5 +1,6 @@
 import ArchiveToggle, { ConfirmRestoreDialog } from "@/components/ArchiveToggle";
 import ProjectFormDialog from "@/components/DialogForm/ProjectFormDialog";
+import LoadMoreButton from "@/components/LoadMoreButton";
 import { Button } from "@/components/ui/button";
 import {
   Progress,
@@ -16,14 +17,15 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
+import { AuthContext } from "@/context/AuthContext";
 import { formatDate } from "@/helper/formatDate";
+import useLoadMore from "@/hooks/lists/useLoadMore";
 import { useDebounce } from "@/hooks/useDebounce";
-import useProjects from "@/hooks/useProjects";
 import api from "@/lib/api";
 import type { Project } from "@/types/project";
 import { format } from "date-fns";
 import { Calendar, Pencil, Plus, Search } from "lucide-react";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { Link } from "react-router-dom";
 
 interface ProjectFilter {
@@ -72,6 +74,8 @@ function Projects() {
     status: "all",
     archived: false,
   });
+  // get the user for proper authorization
+  const { user } = useContext(AuthContext);
 
   // order the value of the filters
   const setFilter = (key: keyof ProjectFilter) => (value: string) =>
@@ -81,16 +85,22 @@ function Projects() {
 
   const MAX = 3;
   // get the projects
-  const {
-    projects,
-    loading: projectLoading,
-    error,
-    refetch,
-  } = useProjects({
-    status: filters.status,
-    search: debouncedSearch,
-    archived: filters.archived,
-  });
+ const {
+   items: projects,
+   loading: projectLoading,
+   loadingMore,
+   hasMore,
+   loadMore,
+   refetch,
+ } = useLoadMore<Project>(
+   "/projects/lists",
+   {
+     status: filters.status === "all" ? undefined : filters.status,
+     search: debouncedSearch?.trim() || undefined,
+     archived: filters.archived ? 1 : undefined,
+   },
+   9,
+ );
 
 
   const [restoreTarget, setRestoreTarget] = useState<Project | null>(null);
@@ -129,7 +139,7 @@ function Projects() {
 
   return (
     <div className="page">
-      <div className="mb-5 flex justify-between items-center">
+      <div className="mb-5 flex justify-between items-start flex-col lg:flex-row xl:flex-row">
         <div className="left flex gap-1">
           <div className="search relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -171,18 +181,21 @@ function Projects() {
             onChange={(v) => setFilters((prev) => ({ ...prev, archived: v }))}
           />
         </div>
-        <div className="right">
-          <ProjectFormDialog
-            triggerIsButton={false}
-            onSuccess={refetch}
-            trigger={
-              <Button className="bg-linear-to-r from-orange-600 to-orange-400 hover:cursor-pointer">
-                <Plus></Plus>
-                New Project
-              </Button>
-            }
-          />
-        </div>
+        {(user.role.id !== 3 ) &&
+        (
+          <div className="right">
+            <ProjectFormDialog
+              triggerIsButton={false}
+              onSuccess={refetch}
+              trigger={
+                <Button className="bg-linear-to-r from-orange-600 to-orange-400 hover:cursor-pointer">
+                  <Plus></Plus>
+                  New Project
+                </Button>
+              }
+            />
+          </div>
+        )}
       </div>
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-3 lg:grid-cols-2 md:grid-cols-2">
         {projectLoading ? (
@@ -244,29 +257,31 @@ function Projects() {
                   >
                     {project.status}
                   </span>
-                  {filters.archived ? (
-                    <button
-                      type="button"
-                      className="text-xs font-medium text-orange-600 hover:underline"
-                      onClick={() => openRestore(project)}
-                    >
-                      Restore
-                    </button>
-                  ) : (
-                    <ProjectFormDialog
-                      project={project}
-                      onSuccess={refetch}
-                      trigger={
+                  {(user.role.id !==3) && (
+                      filters.archived ? (
                         <button
                           type="button"
-                          aria-label="Edit project"
-                          className="hover:cursor-pointer"
+                          className="text-xs font-medium text-orange-600 hover:underline"
+                          onClick={() => openRestore(project)}
                         >
-                          <Pencil className="h-4 w-4 text-slate-500 opacity-0 transition-opacity duration-300 ease-in-out group-hover:opacity-100" />
+                          Restore
                         </button>
-                      }
-                    />
-                  )}
+                      ) : (
+                        <ProjectFormDialog
+                          project={project}
+                          onSuccess={refetch}
+                          trigger={
+                            <button
+                              type="button"
+                              aria-label="Edit project"
+                              className="hover:cursor-pointer"
+                            >
+                              <Pencil className="h-4 w-4 text-slate-500 opacity-0 transition-opacity duration-300 ease-in-out group-hover:opacity-100" />
+                            </button>
+                          }
+                        />
+                      )
+                    )}
                 </div>
 
                 {filters.archived ? (
@@ -320,6 +335,12 @@ function Projects() {
           })
         )}
       </div>
+
+      <LoadMoreButton
+        hasMore={hasMore}
+        loading={loadingMore}
+        onClick={loadMore}
+      />
 
       <ConfirmRestoreDialog
         open={!!restoreTarget}
