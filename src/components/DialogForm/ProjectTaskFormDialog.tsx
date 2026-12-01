@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import ErrorText from "./ErrorText";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -38,6 +38,7 @@ import { format, parseISO } from "date-fns";
 import type { Task } from "@/types/task";
 import { Trash2 } from "lucide-react";
 import { DeactivateProjectTaskDialog } from "./DeactivateProjectTaskDialog";
+import { AuthContext } from "@/context/AuthContext";
 
 interface ProjectTask {
   id: number;
@@ -99,6 +100,11 @@ function ProjectTaskFormDialog({
   onSuccess,
   members,
 }: ProjectTaskFormDialogProps) {
+
+const { user } = useContext(AuthContext);
+const isEmployee = user.role.id === 3; // or ROLE.EMPLOYEE
+  const canEditDetails = !isEmployee;
+  const statusOnlySchema = taskSchema.pick({ status: true });
   const {
     control,
     handleSubmit,
@@ -107,7 +113,7 @@ function ProjectTaskFormDialog({
     setError,
     formState: { errors },
   } = useForm<taskValue>({
-    resolver: zodResolver(taskSchema),
+    resolver: zodResolver(isEmployee? statusOnlySchema : taskSchema) as any,
     defaultValues: {
       title: task?.title ?? "",
       description: task?.description ?? "",
@@ -140,9 +146,12 @@ function ProjectTaskFormDialog({
         ...values,
         project_id: projectId ?? undefined,
       };
-
       const res = isEditMode
-        ? await api.put(`/tasks/${task.id}`, payload)
+        ? isEmployee
+          ? await api.patch(`/tasks/${task.id}/status`, {
+              status: values.status,
+            }) // use your real route
+          : await api.put(`/tasks/${task.id}`, payload)
         : await api.post("/tasks", payload);
 
       toast.add({
@@ -183,108 +192,110 @@ function ProjectTaskFormDialog({
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit(onSubmit)}>
-            <Field className="mb-3">
-              <FieldLabel>Task Title</FieldLabel>
-              <Controller
-                name="title"
-                control={control}
-                render={({ field }) => (
-                  <input
-                    {...field}
-                    type="text"
-                    id="title"
-                    className="p-2 rounded border border-slate-300"
-                    placeholder="Enter task title..."
-                  />
-                )}
-              />
-            </Field>
-
-            <Field className="mb-3">
-              <FieldLabel>Description</FieldLabel>
-              <Controller
-                name="description"
-                control={control}
-                render={({ field }) => (
-                  <Textarea
-                    {...field}
-                    id="description"
-                    className="p-2 rounded border field-sizing-fixed w-full m-h-20 wrap-break-word border-slate-300"
-                    placeholder="add details about this task.."
-                  />
-                )}
-              />
-            </Field>
-            <div className="mb-2 grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-2">
-              <Field>
-                <FieldLabel>Status</FieldLabel>
+             <fieldset disabled={!canEditDetails} className="min-w-0 space-y-0">
+              <Field className="mb-3">
+                <FieldLabel>Task Title</FieldLabel>
                 <Controller
-                  name="priority"
+                  name="title"
                   control={control}
                   render={({ field }) => (
-                    <Select
-                      value={field.value}
-                      onValueChange={(val) => field.onChange(val ?? "medium")}
-                      items={priorityItems}
-                    >
-                      <SelectTrigger className="p-4.5 bg-white min-w-30">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          {Object.entries(priorityItems).map(
-                            ([value, label]) => (
-                              <SelectItem key={value} value={value}>
-                                {label}
-                              </SelectItem>
-                            ),
-                          )}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                <ErrorText message={errors.priority?.message} />
-                <ErrorText message={errors.status?.message} />
-              </Field>
-              <Field>
-                <FieldLabel>Due Date</FieldLabel>
-                <Controller
-                  name="due_date"
-                  control={control}
-                  render={({ field }) => (
-                    <DatePicker
-                      value={field.value ? parseISO(field.value) : undefined}
-                      onChange={(date) =>
-                        field.onChange(date ? format(date, "yyyy-MM-dd") : "")
-                      }
-                      placeholder="Mar 25, 2026"
-                      disabled={(date) =>
-                        date < new Date(new Date().setHours(0, 0, 0, 0))
-                      }
+                    <input
+                      {...field}
+                      type="text"
+                      id="title"
+                      className="p-2 rounded border border-slate-300"
+                      placeholder="Enter task title..."
                     />
                   )}
                 />
-
-                <ErrorText message={errors.due_date?.message} />
               </Field>
-            </div>
-            <Field className="mb-4 w-full">
-              <FieldLabel>Assignee</FieldLabel>
-              <Controller
-                name="assigned_to"
-                control={control}
-                render={({ field }) => (
-                  <DropDownCombobox
-                    list={members}
-                    value={field.value ?? undefined}
-                    onChange={field.onChange}
-                    placeHolder="Select Team Member"
+
+              <Field className="mb-3">
+                <FieldLabel>Description</FieldLabel>
+                <Controller
+                  name="description"
+                  control={control}
+                  render={({ field }) => (
+                    <Textarea
+                      {...field}
+                      id="description"
+                      className="p-2 rounded border field-sizing-fixed w-full m-h-20 wrap-break-word border-slate-300"
+                      placeholder="add details about this task.."
+                    />
+                  )}
+                />
+              </Field>
+              <div className="mb-2 grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-2">
+                <Field>
+                  <FieldLabel>Status</FieldLabel>
+                  <Controller
+                    name="priority"
+                    control={control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={(val) => field.onChange(val ?? "medium")}
+                        items={priorityItems}
+                      >
+                        <SelectTrigger className="p-4.5 bg-white min-w-30">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            {Object.entries(priorityItems).map(
+                              ([value, label]) => (
+                                <SelectItem key={value} value={value}>
+                                  {label}
+                                </SelectItem>
+                              ),
+                            )}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    )}
                   />
-                )}
-              />
-              <ErrorText message={errors.assigned_to?.message} />
-            </Field>
+                  <ErrorText message={errors.priority?.message} />
+                  <ErrorText message={errors.status?.message} />
+                </Field>
+                <Field>
+                  <FieldLabel>Due Date</FieldLabel>
+                  <Controller
+                    name="due_date"
+                    control={control}
+                    render={({ field }) => (
+                      <DatePicker
+                        value={field.value ? parseISO(field.value) : undefined}
+                        onChange={(date) =>
+                          field.onChange(date ? format(date, "yyyy-MM-dd") : "")
+                        }
+                        placeholder="Mar 25, 2026"
+                        disabled={(date) =>
+                          date < new Date(new Date().setHours(0, 0, 0, 0))
+                        }
+                      />
+                    )}
+                  />
+
+                  <ErrorText message={errors.due_date?.message} />
+                </Field>
+              </div>
+              <Field className="mb-4 w-full">
+                <FieldLabel>Assignee</FieldLabel>
+                <Controller
+                  name="assigned_to"
+                  control={control}
+                  render={({ field }) => (
+                    <DropDownCombobox
+                      list={members}
+                      value={field.value ?? undefined}
+                      onChange={field.onChange}
+                      placeHolder="Select Team Member"
+                    />
+                  )}
+                />
+                <ErrorText message={errors.assigned_to?.message} />
+              </Field>
+              </fieldset>
             <Field className="mb-5">
               <FieldLabel>Status</FieldLabel>
               <Controller

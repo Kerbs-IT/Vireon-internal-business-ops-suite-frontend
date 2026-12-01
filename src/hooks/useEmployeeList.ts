@@ -38,7 +38,7 @@ export default function useEmployeeList(filters: EmployeeFilter = DEFAULT_FILTER
     try {
       const res = await api.get("/employees", { params: { department, search,status , page, per_page: perPage } });
       if (id === requestId.current) {
-        setEmployees(res.data ?? res.data);
+        setEmployees(res.data.data ?? res.data);
          setMeta({                    // NEW
           current_page: res.data.current_page,
           last_page: res.data.last_page,

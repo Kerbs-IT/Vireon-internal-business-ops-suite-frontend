@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { useTeamLeaveRequest } from "@/hooks/useTeamLeaveRequest";
 import { Skeleton } from "@/components/ui/skeleton";
 import { countDays, formatDate } from "@/lib/leave";
+import useLoadMore from "@/hooks/lists/useLoadMore";
+import LoadMoreButton from "@/components/LoadMoreButton";
 
 function ReviewRequestSkeleton() {
   return (
@@ -28,7 +30,15 @@ function ReviewRequestSkeleton() {
 
 export default function TeamRequests() {
 
-  const { teamLeaveRequests,loading:teamLeaveLoading, refetch } = useTeamLeaveRequest();
+  const {
+    items: teamLeaveRequests,
+    total,
+    loading: teamLeaveLoading,
+    loadingMore,
+    hasMore,
+    loadMore,
+    refetch,
+  } = useLoadMore<any>("/team-leave-requests"); 
   return (
     <div className="page">
       <div className="mb-3 header-part flex items-center justify-between mt-5">
@@ -36,7 +46,7 @@ export default function TeamRequests() {
           Pending approvals from your team
         </p>
         <span className="bg-orange-200 text-orange-600 rounded-lg py-1 px-2 text-xs text-center">
-          {teamLeaveRequests ? teamLeaveRequests.length : "0"} pending
+          {total} pending
         </span>
       </div>
       {/* main content */}
@@ -97,6 +107,11 @@ export default function TeamRequests() {
           ))
         )}
       </div>
+      <LoadMoreButton
+        hasMore={hasMore}
+        loading={loadingMore}
+        onClick={loadMore}
+      />
     </div>
   );
 }
