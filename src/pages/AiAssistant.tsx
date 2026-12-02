@@ -301,13 +301,13 @@ export default function AiAssistant({ compact = false }: { compact?: boolean }) 
             placeholder="Ask me anything..."
             maxLength={300}
             disabled={loading}
-            className="flex-1 bg-transparent px-2 text-sm text-gray-800 outline-none placeholder:text-gray-400 disabled:opacity-60"
+            className="min-w-0 flex-1 bg-transparent px-2 text-sm text-gray-800 outline-none placeholder:text-gray-400 disabled:opacity-60"
           />
           <button
             type="submit"
             disabled={loading || !input.trim()}
             aria-label="Send"
-            className="flex size-9 items-center justify-center rounded-lg bg-gradient-to-br from-orange-500 to-rose-500 text-white shadow-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-orange-500 to-rose-500 text-white shadow-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <svg
               viewBox="0 0 24 24"
@@ -323,6 +323,7 @@ export default function AiAssistant({ compact = false }: { compact?: boolean }) 
             </svg>
           </button>
         </form>
+        
         <p className="mt-2 text-center text-[10px] text-gray-400">
           AI responses may be inaccurate. Verify important information.
         </p>

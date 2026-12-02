@@ -80,7 +80,7 @@ export default function Department() {
         <p className="text-md text-slate-500 mb-1">
           Manage your organization's structure
         </p>
-        <div className="flex items-center justify-between w-full">
+        <div className="flex items-center justify-between w-full flex-col gap-2 lg:flex-row md:flex-row sm:flex-row">
           <ArchiveToggle
             value={filters.archived}
             onChange={(v) => setFilters((prev) => ({ ...prev, archived: v }))}
@@ -89,7 +89,7 @@ export default function Department() {
             onSuccess={refetch}
             managers={managers}
             trigger={
-              <Button className="bg-linear-to-r from-orange-600 to-orange-400 hover:cursor-pointer">
+              <Button className="w-full bg-linear-to-r from-orange-600 to-orange-400 hover:cursor-pointer md:w-auto sm:w-auto lg:w-auto">
                 <Plus></Plus>
                 Add Department
               </Button>
@@ -98,7 +98,7 @@ export default function Department() {
         </div>
       </div>
       {/* main content */}
-      <div className="bg-white w-full rounded-xl shadow-xs">
+      <div className="bg-white w-full rounded-xl shadow-xs overflow-x-auto">
         <table className="w-full border-collapse ">
           <thead>
             <tr className="border-b border-slate-100">
@@ -219,7 +219,7 @@ export default function Department() {
           </tbody>
         </table>
         {meta && meta.total > 0 && (
-          <div className="flex items-center justify-between border-t border-slate-100 px-6 py-3 text-sm text-slate-500">
+          <div className="flex flex-col gap-2 items-center justify-between border-t border-slate-100 px-6 py-3 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-6 md:flex-row md:items-center md:justify-between md:px-6">
             <span>
               Showing {(meta.current_page - 1) * meta.per_page + 1}–
               {Math.min(meta.current_page * meta.per_page, meta.total)} of{" "}

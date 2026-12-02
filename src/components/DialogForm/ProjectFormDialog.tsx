@@ -334,7 +334,7 @@ function ProjectFormDialog({
               <ErrorText message={errors.members?.message} />
             </Field>
 
-            <DialogFooter className="mt-4 flex-row items-center sm:justify-between">
+            <DialogFooter className="mt-4 flex-row items-center justify-between sm:justify-between">
               <div className="left">
                 {project && (
                   <button

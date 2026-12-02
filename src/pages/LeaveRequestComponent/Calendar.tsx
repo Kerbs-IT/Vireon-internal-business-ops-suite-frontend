@@ -99,7 +99,7 @@ export default function Calendar() {
 
   return (
     <div className="rounded-2xl mt-5 border bg-white p-4">
-      <div className="mb-4 calendar-nav flex items-center justify-between">
+      <div className="mb-4 calendar-nav flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center">
           <button
             type="button"

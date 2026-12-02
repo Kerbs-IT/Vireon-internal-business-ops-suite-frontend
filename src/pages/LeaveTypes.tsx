@@ -58,7 +58,7 @@ export default function LeaveTypes() {
 
   return (
     <div className="mt-6">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
         <p className="text-slate-500">
           The leave types employees can request, with their yearly allowance.
         </p>
@@ -67,7 +67,7 @@ export default function LeaveTypes() {
           trigger={
             <Button
               type="button"
-              className="bg-orange-500 hover:bg-orange-600 text-white px-3 py-2"
+              className="w-full bg-orange-500 hover:bg-orange-600 text-white px-3 py-2 lg:w-auto "
             >
               <Plus className="size-4 mr-1" />
               Add leave type

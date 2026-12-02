@@ -139,20 +139,24 @@ function Projects() {
 
   return (
     <div className="page">
-      <div className="mb-5 flex justify-between items-start flex-col lg:flex-row xl:flex-row">
-        <div className="left flex gap-1">
-          <div className="search relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+      <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        {/* Filters */}
+        <div className="left grid w-full grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:w-auto lg:flex-1 lg:items-center">
+          {/* Search */}
+          <div className="search relative sm:col-span-2 lg:col-span-1 lg:w-72 xl:w-80">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               id="search-bar"
               placeholder="Search by name or email.."
               value={filters.search}
               onChange={(e) => setFilter("search")(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-300 focus:border-orange-300 "
+              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-orange-300 focus:outline-none focus:ring-2 focus:ring-orange-300"
             />
           </div>
-          <div className="departments-dropdown">
+
+          {/* Status */}
+          <div className="status-dropdown w-full lg:w-auto">
             <Select
               value={filters["status"]}
               onValueChange={(val) => setFilter("status")(val)}
@@ -160,8 +164,7 @@ function Projects() {
             >
               <SelectTrigger
                 id="checkout-exp-month-ts6"
-                className="p-4.5 bg-white min-w-30"
-                value="All-status"
+                className="w-full bg-white p-4.5 lg:min-w-36"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -176,20 +179,23 @@ function Projects() {
               </SelectContent>
             </Select>
           </div>
+
+          {/* Archive toggle */}
           <ArchiveToggle
             value={filters.archived}
             onChange={(v) => setFilters((prev) => ({ ...prev, archived: v }))}
           />
         </div>
-        {(user.role.id !== 3 ) &&
-        (
-          <div className="right">
+
+        {/* Action */}
+        {user.role.id !== 3 && (
+          <div className="right w-full lg:w-auto lg:shrink-0">
             <ProjectFormDialog
               triggerIsButton={false}
               onSuccess={refetch}
               trigger={
-                <Button className="bg-linear-to-r from-orange-600 to-orange-400 hover:cursor-pointer">
-                  <Plus></Plus>
+                <Button className="w-full bg-linear-to-r from-orange-600 to-orange-400 hover:cursor-pointer lg:w-auto">
+                  <Plus />
                   New Project
                 </Button>
               }
@@ -257,31 +263,30 @@ function Projects() {
                   >
                     {project.status}
                   </span>
-                  {(user.role.id !==3) && (
-                      filters.archived ? (
-                        <button
-                          type="button"
-                          className="text-xs font-medium text-orange-600 hover:underline"
-                          onClick={() => openRestore(project)}
-                        >
-                          Restore
-                        </button>
-                      ) : (
-                        <ProjectFormDialog
-                          project={project}
-                          onSuccess={refetch}
-                          trigger={
-                            <button
-                              type="button"
-                              aria-label="Edit project"
-                              className="hover:cursor-pointer"
-                            >
-                              <Pencil className="h-4 w-4 text-slate-500 opacity-0 transition-opacity duration-300 ease-in-out group-hover:opacity-100" />
-                            </button>
-                          }
-                        />
-                      )
-                    )}
+                  {user.role.id !== 3 &&
+                    (filters.archived ? (
+                      <button
+                        type="button"
+                        className="text-xs font-medium text-orange-600 hover:underline"
+                        onClick={() => openRestore(project)}
+                      >
+                        Restore
+                      </button>
+                    ) : (
+                      <ProjectFormDialog
+                        project={project}
+                        onSuccess={refetch}
+                        trigger={
+                          <button
+                            type="button"
+                            aria-label="Edit project"
+                            className="hover:cursor-pointer"
+                          >
+                            <Pencil className="h-4 w-4 text-slate-500 opacity-0 transition-opacity duration-300 ease-in-out group-hover:opacity-100" />
+                          </button>
+                        }
+                      />
+                    ))}
                 </div>
 
                 {filters.archived ? (

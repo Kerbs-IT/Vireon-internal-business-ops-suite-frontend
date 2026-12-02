@@ -178,7 +178,7 @@ const [deactivateOpen, setDeactivateOpen] = useState(false);
     <>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger render={trigger} />
-        <DialogContent className="sm:max-w-lg ">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg ">
           <DialogHeader>
             <DialogTitle>
               {isEditMode ? "Edit Employee" : "Add Employee"}
@@ -401,7 +401,7 @@ const [deactivateOpen, setDeactivateOpen] = useState(false);
               </div>
             </FieldGroup>
 
-            <DialogFooter className="mt-4 flex-row items-center sm:justify-between">
+            <DialogFooter className="mt-4 flex-row items-center justify-between sm:justify-between">
               <div className="left">
                 {employee && (
                   <button
@@ -414,7 +414,7 @@ const [deactivateOpen, setDeactivateOpen] = useState(false);
                   </button>
                 )}
               </div>
-              <div className="right flex gap-1">
+              <div className="right flex gap-1 justify-between flex-row">
                 <DialogClose
                   render={
                     <Button variant="outline" className="hover:cursor-pointer">

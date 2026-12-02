@@ -14,16 +14,26 @@ interface FilterSelectProps {
   value: string;
   onChange: (value: string) => void;
   ariaLabel?: string;
+  className?: string;
 }
 
-function FilterSelect({ list, value, onChange, ariaLabel }: FilterSelectProps) {
+function FilterSelect({
+  list,
+  value,
+  onChange,
+  ariaLabel,
+  className = "",
+}: FilterSelectProps) {
   return (
     <Select
       value={value}
       onValueChange={(val) => val && onChange(val)}
       items={list}
     >
-      <SelectTrigger aria-label={ariaLabel} className="p-4.5 bg-white min-w-30">
+      <SelectTrigger
+        aria-label={ariaLabel}
+        className={`w-full min-w-30 bg-white p-4.5 lg:w-auto ${className}`}
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
