@@ -1,40 +1,133 @@
-import { useContext } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { AuthContext } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
+import { ChevronDown, LogOut, Menu, UserPen } from "lucide-react";
 
+interface TopbarProps {
+  onMenuClick: () => void;
+}
 
-export default function Topbar(){
-    const auth = useContext(AuthContext);
-    const navigate = useNavigate();
+export default function Topbar({ onMenuClick }: TopbarProps) {
+  const auth = useContext(AuthContext);
+  const navigate = useNavigate();
 
-    async function handleLogout() {
-        await auth?.logout();
-        navigate("/login");
-    }
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
-    return (
+  const firstName = auth?.user?.first_name ?? "";
+  const lastName = auth?.user?.last_name ?? "";
+  const initials = `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
+  // "Ana Reyes" -> "Ana R."
+  const displayName = lastName
+    ? `${firstName} ${lastName.charAt(0)}.`
+    : firstName;
 
-        <header className="flex items-center justify-between px-6 py-3 border-b bg-white">
-            <span className="text-sm text-slate-500">
-                {auth?.user?.department?.name ?? "No department"}
-            </span>
-            <div className="flex items-center gap-3">
-                <div className="user-info flex flex-col">
-                    <span className="text-sm font-medium text-slate-800">
-                        {auth?.user?.first_name} {auth?.user?.last_name}
-                    </span>
-                    <span className="text-xs text-slate-400">
-                        {auth?.user?.role?.name}
-                    </span>
-                </div>
-               
-                <button
-                onClick={handleLogout}
-                className="text-sm text-white bg-red-500 py-1 px-5 rounded font-bold hover:cursor-pointer hover:bg-red-600"
-                >
-                Logout
-                </button>
+  // close the dropdown on outside click or Escape
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const onMouseDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+
+    document.addEventListener("mousedown", onMouseDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onMouseDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
+
+  async function handleLogout() {
+    setMenuOpen(false);
+    await auth?.logout();
+    navigate("/login");
+  }
+
+  function handleEditProfile() {
+    setMenuOpen(false);
+    // TODO: navigate("/profile") once the edit profile page exists
+  }
+
+  return (
+    <header className="flex items-center justify-between border-b bg-white px-3 py-3 sm:px-6">
+      <div className="flex items-center gap-3">
+        {/* Hamburger: visible below the lg breakpoint only */}
+        <button
+          onClick={onMenuClick}
+          aria-label="Open menu"
+          className="rounded-md p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+        >
+          <Menu size={22} />
+        </button>
+        <span className="text-sm text-slate-500">
+          {auth?.user?.department?.name ?? "No department"}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-4">
+        {/* vertical divider */}
+        <div className="hidden h-8 w-px bg-slate-200 sm:block" />
+
+        <div ref={menuRef} className="relative">
+          <button
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            className="flex items-center gap-3 rounded-xl p-1 pr-2 transition-colors hover:bg-slate-50"
+          >
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-orange-400 to-red-500 text-sm font-semibold text-white ring-2 ring-orange-100">
+              {initials || "?"}
             </div>
-        </header>
-    )
+
+            <div className="hidden flex-col items-start text-left leading-tight sm:flex">
+              <span className="text-sm font-semibold text-slate-800">
+                {displayName}
+              </span>
+              <span className="text-xs capitalize text-slate-400">
+                {auth?.user?.role?.name}
+              </span>
+            </div>
+
+            <ChevronDown
+              size={16}
+              className={`text-slate-400 transition-transform duration-200 ${
+                menuOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+
+          {menuOpen && (
+            <div
+              role="menu"
+              className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
+            >
+              <button
+                role="menuitem"
+                onClick={handleEditProfile}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+              >
+                <UserPen size={16} className="text-slate-400" />
+                Edit profile
+              </button>
+              <div className="my-1 h-px bg-slate-100" />
+              <button
+                role="menuitem"
+                onClick={handleLogout}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+              >
+                <LogOut size={16} />
+                Logout
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  );
 }
