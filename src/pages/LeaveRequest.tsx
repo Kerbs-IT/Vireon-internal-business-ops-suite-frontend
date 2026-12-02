@@ -48,7 +48,7 @@ export default function LeaveRequest() {
 
   return (
     <div className="page">
-      <div className="flex gap-2 w-full justify-start items-center">
+      <div className="grid grid-cols-2 gap-2 w-full justify-start items-center md:grid-cols-2 lg:grid-cols-4">
         {visibleTabs.map((key) => (
           <button
             key={key}

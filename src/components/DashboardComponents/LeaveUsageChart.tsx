@@ -26,7 +26,7 @@ export function LeaveUsageChart({ usage }: { usage: DashboardCharts["leaveUsage"
     <div className="rounded-2xl border bg-white p-5">
       <h2 className="mb-4 text-[15px] font-semibold">Leave Usage</h2>
 
-      <div className="flex items-center justify-center gap-8">
+      <div className="flex items-center justify-center gap-8 flex-col lg:flex-row" >
         <ChartContainer config={config} className="aspect-square h-48 w-48">
           <PieChart>
             <ChartTooltip content={<ChartTooltipContent hideLabel />} />

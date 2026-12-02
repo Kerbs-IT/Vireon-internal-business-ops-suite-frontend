@@ -42,26 +42,23 @@ export default function Employee() {
 
   const PER_PAGE = 10;
   const [page, setPage] = useState(1);
-  
-
 
   const [filters, setFilters] = useState<EmployeeFilter>({
-    department: 'all-department',
-    status: 'all'
-    });
-  
-    // order the value of the filters
-    const setFilter = (key: keyof EmployeeFilter) => (value:string) => (
-      setFilters((prev) => ({...prev, [key]: value}))
-    );
-  
-    const debouncedSearch = useDebounce(filters.search, 400);
+    department: "all-department",
+    status: "all",
+  });
+
+  // order the value of the filters
+  const setFilter = (key: keyof EmployeeFilter) => (value: string) =>
+    setFilters((prev) => ({ ...prev, [key]: value }));
+
+  const debouncedSearch = useDebounce(filters.search, 400);
   const {
     employees,
     refetch,
     loading: employeesLoading,
     error: employeesError,
-    meta
+    meta,
   } = useEmployeeList({
     department: filters.department,
     search: debouncedSearch,
@@ -78,14 +75,14 @@ export default function Employee() {
     label: item.name,
   }));
 
-   const capitalize = (str: string) =>
-     str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+  const capitalize = (str: string) =>
+    str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
 
-   const roleItems = roles.map((item) => ({
-     value: String(item.id),
-     label: capitalize(item.name),
-   }));
-  
+  const roleItems = roles.map((item) => ({
+    value: String(item.id),
+    label: capitalize(item.name),
+  }));
+
   const [restoreTarget, setRestoreTarget] = useState<Employee | null>(null);
   const [restoring, setRestoring] = useState(false);
   const [restoreError, setRestoreError] = useState<string | null>(null);
@@ -103,7 +100,9 @@ export default function Employee() {
     try {
       await api.patch(`/employees/${restoreTarget.id}/restore`);
 
-      const fullName = [restoreTarget.first_name, restoreTarget.last_name].filter(Boolean).join(" ");
+      const fullName = [restoreTarget.first_name, restoreTarget.last_name]
+        .filter(Boolean)
+        .join(" ");
 
       toast.add({
         type: "success",
@@ -120,11 +119,10 @@ export default function Employee() {
     }
   };
 
-  
-useEffect(() => {
-  setPage(1);
-}, [filters.department, filters.status, debouncedSearch]);
-  
+  useEffect(() => {
+    setPage(1);
+  }, [filters.department, filters.status, debouncedSearch]);
+
   useEffect(() => {
     if (meta && meta.last_page > 0 && page > meta.last_page) {
       setPage(meta.last_page);
@@ -133,20 +131,24 @@ useEffect(() => {
 
   return (
     <div className="employee-page p-4">
-      <div className="mb-2 filter-con flex justify-between flex-col xl:flex-row lg:flex-row">
-        <div className="left-side grid grid-cols-1 xl:grid-cols-3 gap-2 w-2/4">
-          <div className="search relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+      <div className="mb-2 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        {/* Filters */}
+        <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:w-auto lg:flex-1 lg:items-center">
+          {/* Search */}
+          <div className="search relative sm:col-span-2 lg:col-span-1 lg:w-72 xl:w-80">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               id="search-bar"
               value={filters.search}
               placeholder="Search by name or email.."
               onChange={(e) => setFilter("search")(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-300 focus:border-orange-300 "
+              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-orange-300 focus:outline-none focus:ring-2 focus:ring-orange-300"
             />
           </div>
-          <div className="departments-dropdown">
+
+          {/* Department */}
+          <div className="departments-dropdown w-full lg:w-auto">
             <Select
               items={departmentItems}
               onValueChange={(val) => setFilter("department")(val)}
@@ -154,7 +156,7 @@ useEffect(() => {
             >
               <SelectTrigger
                 id="checkout-exp-month-ts6"
-                className="p-4.5 bg-white"
+                className="w-full bg-white p-4.5 lg:min-w-44"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -175,7 +177,9 @@ useEffect(() => {
               </SelectContent>
             </Select>
           </div>
-          <div className="status-dropdown">
+
+          {/* Status */}
+          <div className="status-dropdown w-full lg:w-auto">
             <Select
               items={statusItems}
               value={filters.status}
@@ -183,7 +187,7 @@ useEffect(() => {
             >
               <SelectTrigger
                 aria-label="Status"
-                className="p-4.5 bg-white min-w-32"
+                className="w-full bg-white p-4.5 lg:min-w-36"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -200,12 +204,13 @@ useEffect(() => {
           </div>
         </div>
 
-        <div className="right-side">
+        {/* Action */}
+        <div className="right-side w-full lg:w-auto lg:shrink-0">
           <EmployeeFormDialog
             onSuccess={refetch}
             trigger={
-              <Button className="bg-linear-to-r from-orange-600 to-orange-400 hover:cursor-pointer">
-                <Plus></Plus>
+              <Button className="w-full bg-linear-to-r from-orange-600 to-orange-400 hover:cursor-pointer lg:w-auto">
+                <Plus />
                 Add Employee
               </Button>
             }
@@ -356,14 +361,14 @@ useEffect(() => {
           </tbody>
         </table>
         {meta && meta.total > 0 && (
-          <div className="flex items-center justify-between border-t border-slate-100 px-6 py-3 text-sm text-slate-500">
+          <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <span>
               Showing {(meta.current_page - 1) * meta.per_page + 1}–
               {Math.min(meta.current_page * meta.per_page, meta.total)} of{" "}
               {meta.total}
             </span>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between gap-2 sm:justify-end">
               <button
                 type="button"
                 disabled={page <= 1 || employeesLoading}
@@ -373,7 +378,7 @@ useEffect(() => {
                 Previous
               </button>
 
-              <span>
+              <span className="whitespace-nowrap">
                 Page {meta.current_page} of {meta.last_page}
               </span>
 

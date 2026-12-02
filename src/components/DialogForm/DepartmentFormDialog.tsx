@@ -164,7 +164,7 @@ export default function DepartmentFormDialog({
               <p className="text-sm text-destructive mt-3">{submitError}</p>
             )}
 
-            <DialogFooter className="mt-4 flex flex-row items-center sm:justify-between">
+            <DialogFooter className="mt-4 flex flex-row items-center justify-between sm:justify-between">
               <div className="left">
                 {department && (
                   <button

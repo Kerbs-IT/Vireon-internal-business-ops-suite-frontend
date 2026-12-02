@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import ErrorText from "./ErrorText";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -133,6 +133,21 @@ const isEmployee = user.role.id === 3; // or ROLE.EMPLOYEE
   const isOpen = isControlled ? open : internalOpen;
   // for deactivating
   const [deactivateOpen, setDeactivateOpen] = useState(false);
+
+  // reset the form
+
+  useEffect(() => {
+    if (isOpen) {
+      reset({
+        title: task?.title ?? "",
+        description: task?.description ?? "",
+        assigned_to: task?.assigned_to,
+        status: task?.status ?? "todo",
+        priority: task?.priority ?? "medium",
+        due_date: task?.due_date?.slice(0, 10) ?? "",
+      });
+    }
+  },[isOpen ,task,reset])
 
   function setOpen(next: boolean) {
     if (!isControlled) setInternalOpen(next);
@@ -323,7 +338,7 @@ const isEmployee = user.role.id === 3; // or ROLE.EMPLOYEE
               />
               <ErrorText message={errors.status?.message} />
             </Field>
-            <DialogFooter className="mt-4 flex-row items-center sm:justify-between">
+            <DialogFooter className="mt-4 flex-row items-center justify-between sm:justify-between">
               <div className="left">
                 {task && (
                   <button

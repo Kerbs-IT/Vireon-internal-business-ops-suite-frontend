@@ -62,8 +62,8 @@ const {
 
   return (
     <div className="page">
-      <div className="header-part w-full flex items-center justify-between my-5">
-        <div className="flex gap-2  items-center">
+      <div className="header-part w-full flex flex-col gap-2 sm:flex-row justify-between my-5">
+        <div className="flex gap-2 flex-wrap items-center">
           {STATUS_FILTERS.map((s) => (
             <button
               key={s}

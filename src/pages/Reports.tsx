@@ -147,14 +147,14 @@ function Reports() {
     });
   return (
     <div className="page">
-      <div className="header flex justify-between items-center mb-3">
-        <div className="mb-2">
+      <div className="header mb-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="lg:mb-2">
           <h1 className="text-xl mb-1 font-bold">Reports</h1>
           <p className="text-slate-400 text-xs">
             Oct 10 - Nov 9. 2026 - compared with te previous 30 days
           </p>
         </div>
-        <div className="mb-2 flex gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:mb-2 lg:flex lg:items-center">
           <FilterSelect
             list={daysFilter}
             value={filters.days}
@@ -172,9 +172,10 @@ function Reports() {
             value={filters.department}
             onChange={setFilter("department")}
             ariaLabel="Department"
+            className="col-span-2 sm:col-span-1"
           />
           <Button
-            className="p-4.5"
+            className="col-span-2 p-4.5 sm:col-span-3 lg:col-span-1"
             onClick={handleExport}
             disabled={isLoadingAny}
           >
@@ -190,9 +191,9 @@ function Reports() {
               key={i}
               className="rounded-md p-3 bg-white border border-slate-200"
             >
-              <Skeleton className="w-50 h-3 mb-2" />
-              <Skeleton className="w-20 h-12 mb-2" />
-              <Skeleton className="w-50 h-3 mb-1" />
+              <Skeleton className="mb-2 h-3 w-4/5" />
+              <Skeleton className="mb-2 h-12 w-20" />
+              <Skeleton className="mb-1 h-3 w-4/5" />
             </div>
           ))}
         </div>
@@ -201,7 +202,7 @@ function Reports() {
           Unable to load metric data.
         </p>
       ) : (
-        <div className="cards grid grid-cols-4 gap-2 mb-2">
+        <div className="cards mb-2 grid grid-cols-2 gap-2 lg:grid-cols-4">
           <MetricCard
             label="Tasks completed"
             value={metricCardData?.taskCompleted ?? "-"}
@@ -234,10 +235,10 @@ function Reports() {
               {Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="mb-3 w-full">
                   <div className="flex justify-between mb-1">
-                    <Skeleton className="w-70 h-3 " />
-                    <Skeleton className="w-15 h-3 " />
+                    <Skeleton className="w-70 h-3 max-w-full" />
+                    <Skeleton className="w-15 h-3 max-w-full" />
                   </div>
-                  <Skeleton className="w-full h-3 mb-1" />
+                  <Skeleton className="w-full h-3 mb-1 max-w-full" />
                 </div>
               ))}
             </div>
@@ -260,9 +261,9 @@ function Reports() {
         <div className="rounded-2xl border bg-white p-5">
           {taskByStatusLoading ? (
             <div>
-              <Skeleton className="w-50 h-5 mb-5" />
-              <Skeleton className="w-full h-5 mb-4" />
-              <Skeleton className="w-100 h-4" />
+              <Skeleton className="w-50 h-5 mb-5 max-w-full" />
+              <Skeleton className="w-full h-5 mb-4 max-w-full" />
+              <Skeleton className="w-100 h-4 max-w-full" />
             </div>
           ) : taskByStatusError ? (
             <p className="py-24 text-center text-sm text-red-500">
@@ -278,15 +279,15 @@ function Reports() {
           )}
         </div>
       </div>
-      <div className="mb-2 grid grid-col2-1 xl:grid-cols-2 lg:grid-cols-2 gap-2 md:grid-cols-2">
+      <div className="mb-2 grid grid-cols-1 gap-2 lg:grid-cols-2">
         {employeeTaskOverviewLoading ? (
           <div className="flex flex-col gap-2 bg-white min-h-50 p-5 overflow-y-auto rounded-2xl w-full border">
             <Skeleton className="h-4 w-90 mb-4" />
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="mb-2">
                 <div className="mb-2 flex justify-between">
-                  <Skeleton className="h-3 w-50 mb-2" />
-                  <Skeleton className="h-3 w-20 mb-2" />
+                  <Skeleton className="h-3 w-50 mb-2 max-w-full" />
+                  <Skeleton className="h-3 w-20 mb-2 max-w-full" />
                 </div>
                 <Skeleton className="h-3 w-full" />
               </div>
@@ -411,7 +412,7 @@ function Reports() {
           )}
         </div>
       </div>
-      <div className="mb-2 w-full">
+      <div className="mb-2 w-full overflow-x-auto">
         <SummaryMetricsTable
           metrics={summaryMetrics}
           loading={summaryMetricsLoading}

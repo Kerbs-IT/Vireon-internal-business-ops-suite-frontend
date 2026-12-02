@@ -22,17 +22,26 @@ interface ConfirmRestoreDialogProps {
 export default function ArchiveToggle({
   value,
   onChange,
+  className = "",
 }: {
   value: boolean;
   onChange: (v: boolean) => void;
+  className?: string;
 }) {
-  const base = "px-3 py-1.5 rounded-md text-sm transition";
+  const base =
+    "rounded-md px-3 py-1.5 text-sm font-medium transition text-center";
   const on = "bg-slate-900 text-white";
   const off = "text-slate-500 hover:bg-slate-100";
+
   return (
-    <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1">
+    <div
+      role="tablist"
+      className={`grid w-full grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-white p-1 sm:inline-grid sm:w-auto ${className}`}
+    >
       <button
         type="button"
+        role="tab"
+        aria-selected={!value}
         className={`${base} ${!value ? on : off}`}
         onClick={() => onChange(false)}
       >
@@ -40,6 +49,8 @@ export default function ArchiveToggle({
       </button>
       <button
         type="button"
+        role="tab"
+        aria-selected={value}
         className={`${base} ${value ? on : off}`}
         onClick={() => onChange(true)}
       >
