@@ -13,6 +13,8 @@ export interface Project {
   end_date: string;
   created_by: number;
   members?: ProjectMembers[];
+  total_tasks?: number;
+  completed_tasks?: number;
 }
 
 export interface ProjectCompletionReport {

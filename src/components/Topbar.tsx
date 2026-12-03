@@ -51,6 +51,7 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
 
   function handleEditProfile() {
     setMenuOpen(false);
+    navigate('/profile');
     // TODO: navigate("/profile") once the edit profile page exists
   }
 
