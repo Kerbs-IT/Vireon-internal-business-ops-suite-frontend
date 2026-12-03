@@ -2,11 +2,14 @@
 import { createContext, useEffect, useState } from "react";
 import api from "../lib/api";
 import { useNavigate } from "react-router-dom";
-interface User {
+export interface User {
     id: number;
     first_name: string;
     last_name: string;
+    middle_name: string;
     email: string;
+    role_id: number;
+    department_id?: number | null;
     role: { id: number, name: string };
     department: { id: number, name: string };
     position: string;
@@ -15,11 +18,12 @@ interface User {
 }
 
 interface AuthContextType {
-    user: User | null;
-    token: string | null;
-    login: (email: string, password: string) => Promise<void>;
-    loading: Boolean;
-    logout: () => Promise<void>;
+  user: User | null;
+  setUser: React.Dispatch<React.SetStateAction<User | null>>;
+  token: string | null;
+  login: (email: string, password: string) => Promise<void>;
+  loading: Boolean;
+  logout: () => Promise<void>;
 }
 
 
@@ -81,7 +85,7 @@ export function AuthProvider({ children }) {
     }
 
     return (
-        <AuthContext.Provider value={{user,token,login,logout,loading }}>
+        <AuthContext.Provider value={{user,token,login,logout,loading,setUser }}>
         {children}
         </AuthContext.Provider>)
 }

@@ -43,7 +43,7 @@ const statusItems = {
 
 const statusColorPlatte = {
   active: "bg-orange-100 text-orange-500",
-  "on-hold": "bg-slate-100 text-slate-500",
+  "on_hold": "bg-slate-100 text-slate-500",
   completed: "bg-green-100 text-green-500",
 };
 
@@ -304,7 +304,7 @@ function Projects() {
                   {project.description ?? "none"}
                 </p>
                 {/* progres bar */}
-                <Progress value={56} className="mb-3 w-full max-w-sm ">
+                <Progress value={Math.round((project.completed_tasks / project.total_tasks)* 100)} className="mb-3 w-full max-w-sm ">
                   <ProgressLabel className={`text-slate-400 text-sm`}>
                     Progress
                   </ProgressLabel>

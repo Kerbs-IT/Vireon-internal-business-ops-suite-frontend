@@ -14,7 +14,6 @@ import NeedAttention from "@/components/reportsComponents/NeedAttention";
 import LeaveRecordItem from "@/components/reportsComponents/LeaveRecordItem";
 import SummaryMetricsTable from "@/components/reportsComponents/SummaryMetricsTable";
 
-
 import {
   useEmployeeTaskOverview,
   useLeaveByMonth,
@@ -27,14 +26,13 @@ import {
   type ReportFilters,
 } from "@/hooks/useReports";
 import { Skeleton } from "@/components/ui/skeleton";
-import { exportReportXlsx} from "@/lib/exportReportCsv";
+import { exportReportXlsx } from "@/lib/exportReportCsv";
 
 const daysFilter = {
   "7d": "Last 7 days",
   "30d": "Last 30 days",
   this_month: "This year",
 };
-
 
 function Reports() {
   const { departments } = useDepartments();
@@ -47,8 +45,7 @@ function Reports() {
   });
 
   const setFilter = (key: keyof ReportFilters) => (value: string) =>
-  setFilters((prev) => ({ ...prev, [key]: value }));
-
+    setFilters((prev) => ({ ...prev, [key]: value }));
 
   const {
     data: metricCardData,
@@ -76,10 +73,13 @@ function Reports() {
     [departments],
   );
 
-  const projectFilter = useMemo<Record<string, string>>(() => ({
-    All: "All projects",
-    ...Object.fromEntries(projects.map((p)=> [String(p.id),p.name]))
-  }),[projects]);
+  const projectFilter = useMemo<Record<string, string>>(
+    () => ({
+      All: "All projects",
+      ...Object.fromEntries(projects.map((p) => [String(p.id), p.name])),
+    }),
+    [projects],
+  );
   const {
     data: projectsList = [],
     isLoading: projectCompletionLoading,
@@ -106,9 +106,8 @@ function Reports() {
   const days = "30d";
   const { data: summaryMetrics = [], isLoading: summaryMetricsLoading } =
     useSummaryMetrics(filters);
-  
-  
-  // report 
+
+  // report
   const periodRange = useMemo(() => {
     const n = parseInt(filters.days, 10);
     const to = new Date();

@@ -200,13 +200,8 @@ export default function TaskDetailSheet({
                   </p>
                 </div>
 
-                {/* progress */}
-                <Progress value={task.progress}>
-                  <ProgressLabel className="text-xs font-medium text-slate-700">
-                    Progress
-                  </ProgressLabel>
-                  <ProgressValue className="text-xs text-slate-500" />
-                </Progress>
+               
+               
               </div>
 
               {/* comments */}

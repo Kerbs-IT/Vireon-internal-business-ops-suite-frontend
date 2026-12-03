@@ -11,9 +11,10 @@ export interface role{
 export interface Employee {
   id: number;
   first_name: string;
+  middle_name?: string | null;
   last_name: string;
   email: string;
-  department_id: number;
+  department_id?: number | null;
   role_id: number;
   position: string;
   date_hired: string;

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import reactLogo from "./assets/react.svg";
 import viteLogo from "./assets/vite.svg";
 import heroImg from "./assets/hero.png";
@@ -18,9 +18,19 @@ import Projects from "./pages/Projects";
 import ProjectDetail from "./pages/ProjectDetail";
 import Reports from "./pages/Reports";
 import AiAssistant from "./pages/AiAssistant";
+import EditProfilePage from "./pages/EditProfilePage";
+import { AuthContext } from "./context/AuthContext";
+import useDepartments from "./hooks/useDepartments";
 
 
 function App() {
+
+  const { user, setUser } = useContext(AuthContext)!;
+  const { departments } = useDepartments();
+  const departmentItems = departments.map((d) => ({
+    value: d.id,
+    label: d.name,
+  }));
   return (
     <>
       <Routes>
@@ -112,7 +122,20 @@ function App() {
               </ProtectedRoute>
             }
           />
-         
+
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <EditProfilePage
+                  user={user}
+                  departmentItems={departmentItems} // admin only
+                  onSuccess={(updated) => setUser(updated)}
+                />
+              </ProtectedRoute>
+            }
+          />
+
           <Route path="*" element={<NotFound />}></Route>
         </Route>
       </Routes>

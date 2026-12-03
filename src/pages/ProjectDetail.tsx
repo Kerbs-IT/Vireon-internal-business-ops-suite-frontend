@@ -291,8 +291,8 @@ async function addComment(taskId: number, text: string) {
                     +{extra}
                   </div>
                 )}
-                </div>
-                {/* restrict the user from seen the btn */}
+              </div>
+              {/* restrict the user from seen the btn */}
               {user.role.id !== 3 && (
                 <ProjectTaskFormDialog
                   projectId={projectDetail?.id ?? null}
@@ -309,7 +309,12 @@ async function addComment(taskId: number, text: string) {
             </div>
           </div>
           {/* progress bar */}
-          <Progress value={56} className="mb-3 w-full">
+          <Progress
+            value={Math.round(
+              (projectDetail.completed_tasks / projectDetail.total_tasks) * 100,
+            )}
+            className="mb-3 w-full"
+          >
             <ProgressValue />
           </Progress>
         </div>
