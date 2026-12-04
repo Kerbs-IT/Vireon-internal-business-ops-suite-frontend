@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { AuthContext } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { ChevronDown, LogOut, Menu, UserPen } from "lucide-react";
+import NotificationBell from "./NotificationBell";
 
 interface TopbarProps {
   onMenuClick: () => void;
@@ -72,6 +73,7 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
       </div>
 
       <div className="flex items-center gap-4">
+        <NotificationBell />
         {/* vertical divider */}
         <div className="hidden h-8 w-px bg-slate-200 sm:block" />
 

@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 import { useContext, useEffect, useState } from "react";
 import { format, parseISO, startOfToday } from "date-fns";
 import TaskDetailSheet from "../components/sheet/TaskDetailSheet";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import api from "@/lib/api";
 
 import type { Project } from "@/types/project";
@@ -162,6 +162,24 @@ function ProjectDetail() {
    const first = user?.first_name?.charAt(0) ?? "M";
    const last = user?.last_name?.charAt(0) ?? "E";
   const currentUserInitial = `${first}${last}`.toUpperCase().trim();
+  const  navigate  = useNavigate();
+
+  useEffect(() => {
+    setProjectDetailLoading(true);
+    setProjectDetail(undefined); // don't keep the previous project
+
+    api
+      .get(`/projects/${id}`)
+      .then((res) => setProjectDetail(res.data))
+      .catch((err) => {
+        if (err.response?.status === 403 || err.response?.status === 404) {
+          navigate("/projects", { replace: true });
+        }
+      })
+      .finally(() => setProjectDetailLoading(false));
+  }, [id, navigate]);
+
+
 
   const visible = projectDetail
     ? projectDetail?.members.slice(0, MAX)
@@ -178,13 +196,7 @@ function ProjectDetail() {
     setSheetOpen(true);
   }
 
-  useEffect(() => {
-    setProjectDetailLoading(true);
-    api
-      .get(`/projects/${id}`)
-      .then((res) => setProjectDetail(res.data))
-      .finally(() => {setProjectDetailLoading(false)});
-  }, []);
+  
 
   // local only for now. Replace the body with api.post(...) when the backend exists
 async function addComment(taskId: number, text: string) {
@@ -224,6 +236,16 @@ async function addComment(taskId: number, text: string) {
         description = error.response?.data?.message || description;
       toast.add({ type: "error", description });
     }
+  }
+
+  if (projectDetailLoading) {
+    return <div className="p-6 text-sm text-slate-500">Loading project...</div>;
+  }
+
+  if (!projectDetail) {
+    return (
+      <div className="p-6 text-sm text-slate-500">Project unavailable.</div>
+    );
   }
 
   return (
