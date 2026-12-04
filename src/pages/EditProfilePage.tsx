@@ -20,6 +20,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { toast } from "@/components/ui/toast";
 import ChangePasswordDialog from "@/components/DialogForm/ChangePasswordDialog";
 import type { User } from "@/context/AuthContext";
+import { useNavigate } from "react-router-dom";
 
 
 const ADMIN_ROLE_ID = 1;
@@ -110,6 +111,8 @@ export default function EditProfilePage({
     resolver: zodResolver(isAdmin ? adminSchema : baseSchema),
     defaultValues: toValues(user),
   });
+    
+    const navigate = useNavigate();
 
   useEffect(() => {
     reset(toValues(user));
@@ -148,10 +151,13 @@ export default function EditProfilePage({
       setSubmitting(false);
     }
   }
+    
+   
 
   return (
     <>
-      <div className="mx-auto w-full max-w-2xl p-6">
+          <div className="mx-auto w-full max-w-2xl p-6">
+              <button className="bg-red-500 text-white py-1 text-md px-3 mb-1 rounded-md" onClick={ () => (navigate(-1))}>Back</button>
         <div className="rounded-lg bg-white p-6">
           <h1 className="text-xl font-semibold">Edit Profile</h1>
           <p className="mb-6 text-sm text-muted-foreground">

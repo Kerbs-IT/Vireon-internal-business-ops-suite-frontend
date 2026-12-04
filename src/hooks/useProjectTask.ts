@@ -13,9 +13,10 @@ export default function useProjectTask(id:number) {
             .then((res) => setTasks(res.data))
             .catch((err) => setError(err.response?.data?.message ?? "Unable to fetch project tasks"))
             .finally(() => setLoading(false));
-    }, []);
+    }, [id]);
 
     useEffect(() => {
+        setTasks([]);
         refetch()
     },[refetch])
 
