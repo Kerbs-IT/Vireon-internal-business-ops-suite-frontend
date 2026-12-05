@@ -17,6 +17,7 @@ import axios from "axios";
 import { toast } from "@/components/ui/toast";
 import type { Task } from "@/types/task";
 import KanbanBoard from "@/components/KanbanBoard";
+import { BreadcrumbContext } from "@/context/BreadcrumbContext";
 
 type Member = {
   id: number;
@@ -178,6 +179,14 @@ function ProjectDetail() {
       })
       .finally(() => setProjectDetailLoading(false));
   }, [id, navigate]);
+
+  const { setDetailName } = useContext(BreadcrumbContext);
+
+  // user effect for top bar
+  useEffect(() => {
+    setDetailName(projectDetail?.name ?? "");
+    return () => setDetailName(""); // clear when leaving the page
+  }, [projectDetail?.name, setDetailName]);
 
 
 
