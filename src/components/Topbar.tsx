@@ -1,16 +1,37 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { AuthContext } from "../context/AuthContext";
-import { useNavigate } from "react-router-dom";
-import { ChevronDown, LogOut, Menu, UserPen } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ChevronDown, ChevronRight, LogOut, Menu, UserPen } from "lucide-react";
 import NotificationBell from "./NotificationBell";
+import { BreadcrumbContext } from "@/context/BreadcrumbContext";
 
 interface TopbarProps {
   onMenuClick: () => void;
 }
 
+// specify the page titles
+const PAGE_TITLES: Record<string, string> = {
+  '/dashboard': 'Dashboard',
+  '/employees' : 'Employees',
+  '/departments' : 'Departments',
+  '/leave-requests': 'Leave Request',
+  '/projects': 'Projects',
+  '/reports': 'Reports',
+  '/ai-assistant' : 'AI Assistant'
+};
+
 export default function Topbar({ onMenuClick }: TopbarProps) {
   const auth = useContext(AuthContext);
   const navigate = useNavigate();
+  // get the path name
+  const { pathname } = useLocation();
+  const { detailName } = useContext(BreadcrumbContext);
+ const [basePath, pageTitle] = Object.entries(PAGE_TITLES).find(
+   ([path]) => pathname === path || pathname.startsWith(`${path}/`),
+ ) ?? ["", ""];
+  
+const isDetailPage = basePath !== "" && pathname !== basePath;
+  
 
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -67,9 +88,22 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
         >
           <Menu size={22} />
         </button>
-        <span className="text-sm text-slate-500">
-          {auth?.user?.department?.name ?? "No department"}
-        </span>
+        {isDetailPage ? (
+          <>
+            <Link
+              to={basePath}
+              className="text-slate-500 hover:text-slate-800 hover:underline"
+            >
+              {pageTitle}
+            </Link>
+            <ChevronRight size={14} className="shrink-0 text-slate-400" />
+            <span className="truncate font-semibold text-slate-800">
+              {detailName || "..."}
+            </span>
+          </>
+        ) : (
+          <span className="font-semibold text-slate-800">{pageTitle}</span>
+        )}
       </div>
 
       <div className="flex items-center gap-4">
